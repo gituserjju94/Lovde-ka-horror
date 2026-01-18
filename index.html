@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>3D Horror Escape – Mobile</title>
+<style>
+body{margin:0;overflow:hidden;background:black}
+#hint{
+ position:absolute;bottom:10px;width:100%;
+ text-align:center;color:#fff;font-size:16px;
+ text-shadow:0 0 10px red;font-family:sans-serif;
+}
+#left,#right{
+ position:absolute;top:0;height:100%;width:50%;
+}
+#left{left:0}
+#right{right:0}
+</style>
+</head>
+<body>
+<div id="hint">Touch LEFT = Move | RIGHT = Look</div>
+<div id="left"></div>
+<div id="right"></div>
+
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js";
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+
+// Camera
+const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(0,1.6,0);
+
+// Renderer
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+// Textures
+const loader = new THREE.TextureLoader();
+const wallTex = loader.load("wall.jpg");
+const floorTex = loader.load("floor.jpg");
+wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping;
+wallTex.repeat.set(2,2);
+floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
+floorTex.repeat.set(2,2);
+
+// Room
+const room = new THREE.Mesh(
+ new THREE.BoxGeometry(6,3,6),
+ new THREE.MeshStandardMaterial({map:wallTex, side:THREE.BackSide})
+);
+scene.add(room);
+
+// Floor
+const floor = new THREE.Mesh(
+ new THREE.PlaneGeometry(6,6),
+ new THREE.MeshStandardMaterial({map:floorTex})
+);
+floor.rotation.x = -Math.PI/2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// Torch light
+const torch = new THREE.SpotLight(0xffffff, 2, 10, Math.PI/8, 0.5);
+torch.position.set(0,1.6,0);
+torch.castShadow = true;
+camera.add(torch);
+camera.add(torch.target);
+scene.add(camera);
+
+// Flicker
+setInterval(()=>torch.intensity = 1.5 + Math.random(),200);
+
+// Key
+const key = new THREE.Mesh(
+ new THREE.TorusGeometry(0.1,0.03,16,32),
+ new THREE.MeshStandardMaterial({color:0xffff00, emissive:0x333300})
+);
+key.position.set(1,0.5,-1);
+scene.add(key);
+
+let hasKey=false;
+
+// Movement vars
+let move=false, look=false;
+let rotY=0;
+
+// Touch controls
+left.ontouchstart = ()=>move=true;
+left.ontouchend = ()=>move=false;
+right.ontouchstart = ()=>look=true;
+right.ontouchend = ()=>look=false;
+
+function animate(){
+ requestAnimationFrame(animate);
+
+ if(move){
+  camera.position.x -= Math.sin(rotY)*0.04;
+  camera.position.z -= Math.cos(rotY)*0.04;
+ }
+ if(look){
+  rotY += 0.03;
+  camera.rotation.y = rotY;
+ }
+
+ // Key pickup
+ if(!hasKey && camera.position.distanceTo(key.position)<1){
+  hasKey=true;
+  key.visible=false;
+  hint.innerText="You got the key... ESCAPE!";
+ }
+
+ renderer.render(scene,camera);
+}
+animate();
+</script>
+</body>
+</html>
